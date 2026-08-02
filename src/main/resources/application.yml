@@ -1,0 +1,38 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: latexb-app
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/lb?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${SPRING_DATASOURCE_USERNAME:root}
+    password: ${SPRING_DATASOURCE_PASSWORD:Learn007@}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  sql:
+    init:
+      mode: always
+
+  jpa:
+    defer-datasource-initialization: true
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.MySQLDialect
+    open-in-view: false
+
+app:
+  cors:
+    # Comma-separated browser origins. Override with APP_CORS_ALLOWED_ORIGINS.
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:4200,http://localhost:8080}
+  session:
+    # Sliding inactivity timeout. Override with APP_SESSION_TIMEOUT_SECONDS.
+    timeout-seconds: ${APP_SESSION_TIMEOUT_SECONDS:6000}
+  subscription:
+    expiry-check-ms: ${APP_SUBSCRIPTION_EXPIRY_CHECK_MS:60000}
+    expiry-initial-delay-ms: ${APP_SUBSCRIPTION_EXPIRY_INITIAL_DELAY_MS:10000}

@@ -1,0 +1,404 @@
+{
+	"info": {
+		"_postman_id": "a9b8c7d6-e5f4-4321-8765-123456789abc",
+		"name": "LATEXB API Collection",
+		"description": "Postman collection for testing LATEXB registration, payment submission/administration, subscription status, SMS enablement and rubber-price APIs.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "session_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "order_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "payment_reference",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "admin_status",
+			"value": "P",
+			"type": "string",
+			"description": "Use P for pending, S for success, or F for failed"
+		}
+	],
+	"item": [
+		{
+			"name": "1. User Registration",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "X-Session-ID",
+						"value": "{{session_id}}",
+						"type": "text"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"mobileNumber\": \"9876543210\",\n  \"name\": \"Jabert\",\n  \"address\": \"Marthandam\",\n  \"state\": \"Tamil Nadu\",\n  \"district\": \"Kanyakumari\",\n  \"pincode\": \"629165\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/auth/register",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"auth",
+						"register"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "2. User Login (Auto Saves Session ID)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"var jsonData = pm.response.json();",
+							"if (jsonData.sessionId) {",
+							"    pm.collectionVariables.set('session_id', jsonData.sessionId);",
+							"    console.log('Saved session_id: ' + jsonData.sessionId);",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "X-Session-ID",
+						"value": "{{session_id}}",
+						"type": "text"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"mobileNumber\": \"9876543210\",\n  \"deviceName\": \"Postman\",\n  \"appVersion\": \"1.0.0\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/auth/login",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"auth",
+						"login"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "3. Get Applicable Subscription Plan (₹5 first month)",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "X-Session-ID",
+						"value": "{{session_id}}",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/payment/plan",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"payment",
+						"plan"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "4. Create Payment Order (Auto Saves Order ID)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"var jsonData = pm.response.json();",
+							"if (jsonData.data && jsonData.data.orderId) {",
+							"    pm.collectionVariables.set('order_id', jsonData.data.orderId);",
+							"    console.log('Saved order_id: ' + jsonData.data.orderId);",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "X-Session-ID",
+						"value": "{{session_id}}",
+						"type": "text"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"gateway\": \"RAZORPAY\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/payment/create-order",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"payment",
+						"create-order"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "5. User Clicks Completed Payment (Creates P Pending)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"var jsonData = pm.response.json();",
+							"if (jsonData.data && jsonData.data.paymentReference) {",
+							"    pm.collectionVariables.set('payment_reference', jsonData.data.paymentReference);",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "X-Session-ID",
+						"value": "{{session_id}}",
+						"type": "text"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"transactionRef\": \"{{order_id}}\",\n  \"remarks\": \"User completed payment via UPI\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/payment/submit",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"payment",
+						"submit"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "6. Check Payment Status (P Pending Until Admin Decision)",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "X-Session-ID",
+						"value": "{{session_id}}",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/payment/status",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "payment", "status"]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "7. Admin Verify Payment (S Success / P Pending / F Failed)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"var data = pm.response.json().data;",
+							"pm.test('Payment status is returned', function () {",
+							"    pm.expect(data.status).to.be.oneOf(['S', 'P', 'F']);",
+							"});",
+							"if (data.status === 'P') {",
+							"    pm.test('Pending order message is returned', function () {",
+							"        pm.expect(pm.response.json().message).to.eql('Order is pending approval');",
+							"    });",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "X-Session-ID",
+						"value": "{{session_id}}",
+						"type": "text"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"paymentReference\": \"{{payment_reference}}\",\n  \"status\": \"{{admin_status}}\",\n  \"remarks\": \"Payment checked by admin\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/payment/admin/verify",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "payment", "admin", "verify"]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "8. Check Payment Status (S Enables SMS and Prices)",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "X-Session-ID",
+						"value": "{{session_id}}",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/payment/status",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "payment", "status"]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "9. Get Today's Rubber Price (Only After S Success)",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "X-Session-ID",
+						"value": "{{session_id}}",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/price/today",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"price",
+						"today"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "10. Recent Rubber Prices and Tomorrow Prediction",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "X-Session-ID",
+						"value": "{{session_id}}",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/price/recent-and-prediction",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "price", "recent-and-prediction"]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "11. User Logout",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "X-Session-ID",
+						"value": "{{session_id}}",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/auth/logout",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"auth",
+						"logout"
+					]
+				}
+			},
+			"response": []
+		}
+	]
+}
