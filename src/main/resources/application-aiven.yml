@@ -1,0 +1,16 @@
+spring:
+  config:
+    activate:
+      on-profile: aiven
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/${DB_NAME}?sslMode=${DB_SSL_MODE:REQUIRED}&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${SPRING_DATASOURCE_USERNAME:${DB_USER}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD}}
+    driver-class-name: ${SPRING_DATASOURCE_DRIVER_CLASS_NAME:com.mysql.cj.jdbc.Driver}
+
+  sql:
+    # Use 'always' for a new database only if schema.sql/data.sql are intended
+    # to run on every startup. 'never' is safer for an existing production DB.
+    init:
+      mode: ${SPRING_SQL_INIT_MODE:never}
