@@ -1,35 +1,39 @@
 server:
-  port: 8080
+  # Railway provides PORT automatically. Keep 8080 for local development.
+  port: ${PORT:8080}
   # Listen on all network interfaces so Android devices on the same LAN can
   # reach the API using this computer's local IP address.
   # Android emulator: http://10.0.2.2:8080
   # Physical device: http://<computer-lan-ip>:8080
-  address: 0.0.0.0
+  address: ${SERVER_ADDRESS:0.0.0.0}
+
+  # Railway terminates HTTPS at its proxy and forwards requests to the app.
+  forward-headers-strategy: ${SERVER_FORWARD_HEADERS_STRATEGY:framework}
 
 spring:
   application:
-    name: latexb-app
+    name: ${SPRING_APPLICATION_NAME:latexb-app}
 
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/lb?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
     username: ${SPRING_DATASOURCE_USERNAME:root}
-    password: ${SPRING_DATASOURCE_PASSWORD:Learn007@}
-    driver-class-name: com.mysql.cj.jdbc.Driver
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+    driver-class-name: ${SPRING_DATASOURCE_DRIVER_CLASS_NAME:com.mysql.cj.jdbc.Driver}
 
   sql:
     init:
-      mode: always
+      mode: ${SPRING_SQL_INIT_MODE:always}
 
   jpa:
-    defer-datasource-initialization: true
+    defer-datasource-initialization: ${SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION:true}
     hibernate:
-      ddl-auto: update
-    show-sql: true
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:update}
+    show-sql: ${SPRING_JPA_SHOW_SQL:false}
     properties:
       hibernate:
-        format_sql: true
-        dialect: org.hibernate.dialect.MySQLDialect
-    open-in-view: false
+        format_sql: ${SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL:false}
+        dialect: ${SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT:org.hibernate.dialect.MySQLDialect}
+    open-in-view: ${SPRING_JPA_OPEN_IN_VIEW:false}
 
 app:
   cors:
@@ -44,7 +48,8 @@ app:
     expiry-initial-delay-ms: ${APP_SUBSCRIPTION_EXPIRY_INITIAL_DELAY_MS:10000}
 
 cashfree:
-  enabled: ${CASHFREE_ENABLED:true}
+  # Set CASHFREE_ENABLED=true in Railway only after supplying production keys.
+  enabled: ${CASHFREE_ENABLED:false}
   base-url: ${CASHFREE_BASE_URL:https://sandbox.cashfree.com/pg}
   api-version: ${CASHFREE_API_VERSION:2026-01-01}
   client-id: ${CASHFREE_CLIENT_ID:}
