@@ -11,4 +11,5 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class PaymentRequest {
     private String gateway; // e.g. "RAZORPAY", "GPI", "MOCK"
+    private String mobileNumber;
 }

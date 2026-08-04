@@ -1,5 +1,6 @@
+DELETE FROM app_config WHERE config_key = 'FIRST_MONTH_PRICE';
+
 INSERT IGNORE INTO app_config (config_key, config_value) VALUES
-('FIRST_MONTH_PRICE', '5'),
 ('MONTHLY_PRICE', '10'),
 ('SMS_ENABLED', 'true'),
 ('UPI_ID', 'latexb@upi'),

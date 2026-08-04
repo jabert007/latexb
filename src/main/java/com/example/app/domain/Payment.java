@@ -29,6 +29,9 @@ public class Payment {
     @Column(name = "gateway_payment_id", length = 100)
     private String gatewayPaymentId;
 
+    @Column(name = "gateway_session_id", length = 200)
+    private String gatewaySessionId;
+
     @Column(precision = 10, scale = 2)
     private BigDecimal amount;
 

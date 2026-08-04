@@ -27,6 +27,11 @@
 			"type": "string"
 		},
 		{
+			"key": "payment_session_id",
+			"value": "",
+			"type": "string"
+		},
+		{
 			"key": "admin_status",
 			"value": "P",
 			"type": "string",
@@ -120,7 +125,7 @@
 			"response": []
 		},
 		{
-			"name": "3. Get Applicable Subscription Plan (₹5 first month)",
+			"name": "3. Get Monthly Subscription Plan",
 			"request": {
 				"method": "GET",
 				"header": [
@@ -156,6 +161,9 @@
 							"if (jsonData.data && jsonData.data.orderId) {",
 							"    pm.collectionVariables.set('order_id', jsonData.data.orderId);",
 							"    console.log('Saved order_id: ' + jsonData.data.orderId);",
+							"}",
+							"if (jsonData.data && jsonData.data.paymentSessionId) {",
+							"    pm.collectionVariables.set('payment_session_id', jsonData.data.paymentSessionId);",
 							"}"
 						],
 						"type": "text/javascript"
@@ -178,7 +186,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"gateway\": \"RAZORPAY\"\n}"
+					"raw": "{\n  \"gateway\": \"CASHFREE\",\n  \"mobileNumber\": \"9876543210\"\n}"
 				},
 				"url": {
 					"raw": "{{base_url}}/api/v1/payment/create-order",
@@ -196,7 +204,27 @@
 			"response": []
 		},
 		{
-			"name": "5. User Clicks Completed Payment (Creates P Pending)",
+			"name": "5. Cashfree Verify Payment (PAID Activates Subscription and SMS)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{"key": "X-Session-ID", "value": "{{session_id}}", "type": "text"},
+					{"key": "Content-Type", "value": "application/json", "type": "text"}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"gatewayPaymentId\": \"{{order_id}}\",\n  \"remarks\": \"Cashfree checkout completed\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/payment/verify",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "payment", "verify"]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "6. User Clicks Completed Payment (Creates P Pending)",
 			"event": [
 				{
 					"listen": "test",

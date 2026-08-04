@@ -71,7 +71,7 @@ class AuthRegistrationIntegrationTest {
     }
 
     @Test
-    @DisplayName("Full Payment & Subscription flow: ₹5 first month payment unlocks rubber price access")
+    @DisplayName("Full Payment & Subscription flow: monthly payment unlocks rubber price access")
     void paymentAndSubscriptionFlow_Success() throws Exception {
         // 1. Register & Login User
         RegisterRequest regRequest = RegisterRequest.builder()
@@ -94,12 +94,12 @@ class AuthRegistrationIntegrationTest {
 
         String sessionId = objectMapper.readTree(loginResult.getResponse().getContentAsString()).get("sessionId").asText();
 
-        // 2. Check Plan Pricing -> Should be ₹5 for 1st Month
+        // 2. Check monthly plan pricing
         mockMvc.perform(get("/api/v1/payment/plan")
                         .header("X-Session-ID", sessionId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.amount").value(5.0))
-                .andExpect(jsonPath("$.data.isFirstMonth").value(true));
+                .andExpect(jsonPath("$.data.amount").value(10.0))
+                .andExpect(jsonPath("$.data.isFirstMonth").value(false));
 
         // 3. Attempt to access price BEFORE payment -> SUBSCRIPTION_REQUIRED error
         mockMvc.perform(get("/api/v1/price/today")
@@ -111,12 +111,12 @@ class AuthRegistrationIntegrationTest {
         MvcResult orderResult = mockMvc.perform(post("/api/v1/payment/create-order")
                         .header("X-Session-ID", sessionId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.amount").value(5.0))
+                .andExpect(jsonPath("$.data.amount").value(10.0))
                 .andReturn();
 
         String orderId = objectMapper.readTree(orderResult.getResponse().getContentAsString()).get("data").get("orderId").asText();
 
-        // 5. Verify & Activate ₹5 Subscription
+        // 5. Verify & Activate Monthly Subscription
         PaymentVerifyRequest verifyRequest = PaymentVerifyRequest.builder()
                 .gatewayPaymentId(orderId)
                 .remarks("Paid via GPay UPI Test")
@@ -129,7 +129,7 @@ class AuthRegistrationIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.status").value("ACTIVE"))
-                .andExpect(jsonPath("$.data.amountPaid").value(5.0));
+                .andExpect(jsonPath("$.data.amountPaid").value(10.0));
 
         // 6. Request price AFTER payment -> UNLOCKED (200 OK)
         mockMvc.perform(get("/api/v1/price/today")

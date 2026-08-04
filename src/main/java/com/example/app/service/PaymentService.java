@@ -29,6 +29,7 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -41,22 +42,19 @@ public class PaymentService {
     private final UserPaymentStatusRepository userPaymentStatusRepository;
     private final SubscriptionAuditRepository subscriptionAuditRepository;
     private final RubberPriceService rubberPriceService;
+    private final CashfreePaymentClient cashfreePaymentClient;
 
     @Transactional(readOnly = true)
     public Map<String, Object> getPlanDetails(User user) {
-        boolean hasPriorSuccess = paymentRepository.existsByUserAndStatus(user, "S");
+        String planName = "Monthly Standard Subscription";
 
-        String configKey = hasPriorSuccess ? "MONTHLY_PRICE" : "FIRST_MONTH_PRICE";
-        String defaultPriceStr = hasPriorSuccess ? "10.00" : "5.00";
-        String planName = hasPriorSuccess ? "Monthly Standard Subscription" : "First Month Introductory Offer";
-
-        BigDecimal price = appConfigRepository.findByConfigKey(configKey)
+        BigDecimal price = appConfigRepository.findByConfigKey("MONTHLY_PRICE")
                 .map(AppConfig::getConfigValue)
                 .map(BigDecimal::new)
-                .orElse(new BigDecimal(defaultPriceStr));
+                .orElse(new BigDecimal("10.00"));
 
         Map<String, Object> details = new HashMap<>();
-        details.put("isFirstMonth", !hasPriorSuccess);
+        details.put("isFirstMonth", false);
         details.put("planName", planName);
         details.put("amount", price);
         details.put("currency", "INR");
@@ -123,13 +121,27 @@ public class PaymentService {
         BigDecimal amount = (BigDecimal) plan.get("amount");
         String planName = (String) plan.get("planName");
 
-        String gateway = request != null && request.getGateway() != null ? request.getGateway() : "RAZORPAY_MOCK";
+        String gateway = "CASHFREE";
+        String customerMobile = request != null && request.getMobileNumber() != null
+                && !request.getMobileNumber().isBlank()
+                ? request.getMobileNumber().trim() : user.getMobileNumber();
+        if (user.getMobileNumber() == null || user.getMobileNumber().isBlank()) {
+            throw new ApiException("CUSTOMER_MOBILE_REQUIRED",
+                    "The logged-in user does not have a mobile number", HttpStatus.BAD_REQUEST);
+        }
+        if (!Objects.equals(user.getMobileNumber(), customerMobile)) {
+            throw new ApiException("CUSTOMER_MOBILE_MISMATCH",
+                    "Customer mobile number must match the logged-in user", HttpStatus.BAD_REQUEST);
+        }
         String gatewayPaymentId = "ORDER_" + UUID.randomUUID().toString().replace("-", "").substring(0, 16).toUpperCase();
+        Map<String, Object> cashfreeOrder = cashfreePaymentClient.createOrder(
+                gatewayPaymentId, amount, user.getName(), customerMobile);
 
         Payment payment = Payment.builder()
                 .user(user)
                 .gateway(gateway)
                 .gatewayPaymentId(gatewayPaymentId)
+                .gatewaySessionId((String) cashfreeOrder.get("payment_session_id"))
                 .amount(amount)
                 .status("P")
                 .paymentDate(LocalDateTime.now())
@@ -160,6 +172,9 @@ public class PaymentService {
         orderResponse.put("currency", "INR");
         orderResponse.put("planName", planName);
         orderResponse.put("gateway", gateway);
+        orderResponse.put("customerMobile", customerMobile);
+        orderResponse.put("paymentSessionId", cashfreeOrder.get("payment_session_id"));
+        orderResponse.put("cashfreeOrderId", cashfreeOrder.getOrDefault("cf_order_id", gatewayPaymentId));
         orderResponse.put("subscriptionId", pendingSubscription.getId());
         orderResponse.put("subscriptionStatus", pendingSubscription.getStatus());
         return orderResponse;
@@ -180,6 +195,12 @@ public class PaymentService {
     /** Records a customer-submitted manual payment. Approval is deliberately separate. */
     @Transactional
     public Map<String, Object> submitPayment(User user, com.example.app.dto.ManualPaymentRequest request) {
+        Payment existingPayment = paymentRepository.findByGatewayPaymentId(request.getTransactionRef()).orElse(null);
+        if (existingPayment != null && existingPayment.getUser().getId().equals(user.getId())) {
+            savePaymentStatus(user, "P");
+            return Map.of("paymentReference", existingPayment.getGatewayPaymentId(),
+                    "status", existingPayment.getStatus(), "gateway", existingPayment.getGateway());
+        }
         Payment payment = Payment.builder()
                 .user(user).gateway("MANUAL")
                 .gatewayPaymentId(request.getTransactionRef())
@@ -245,6 +266,18 @@ public class PaymentService {
                             .build();
                 });
 
+        if ("CASHFREE".equalsIgnoreCase(payment.getGateway())) {
+            String cashfreeStatus = cashfreePaymentClient.getOrderStatus(payment.getGatewayPaymentId());
+            if (!"PAID".equalsIgnoreCase(cashfreeStatus)) {
+                payment.setStatus("P");
+                payment.setRemarks("Cashfree order status: " + cashfreeStatus);
+                paymentRepository.save(payment);
+                return ApiResponse.success("Payment is pending confirmation from Cashfree",
+                        Map.of("paymentReference", payment.getGatewayPaymentId(), "status", "P",
+                                "gatewayStatus", cashfreeStatus));
+            }
+        }
+
         payment.setStatus("S");
         payment.setPaymentDate(LocalDateTime.now());
         if (request.getRemarks() != null) {
@@ -268,6 +301,9 @@ public class PaymentService {
         resultData.put("startDate", subscription.getStartDate());
         resultData.put("endDate", subscription.getEndDate());
         resultData.put("status", subscription.getStatus());
+        resultData.put("smsStatus", subscription.getSmsStatus());
+        resultData.put("rubberPriceEnabled", "ACTIVE".equalsIgnoreCase(subscription.getStatus()));
+        resultData.put("smsAlertEnabled", "ACTIVE".equalsIgnoreCase(subscription.getSmsStatus()));
 
         return ApiResponse.success("Subscription activated successfully for ₹" + subscription.getAmount(), resultData);
     }

@@ -57,6 +57,7 @@ CREATE TABLE IF NOT EXISTS payment (
     user_id BIGINT NOT NULL,
     gateway VARCHAR(30),
     gateway_payment_id VARCHAR(100),
+    gateway_session_id VARCHAR(200),
     amount DECIMAL(10,2),
     status VARCHAR(30),
     payment_date DATETIME,
